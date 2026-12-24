@@ -28,22 +28,534 @@
 <div class="modal-backdrop" id="modal"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h2 id="modalTitle">💀 La paix est terminée ?</h2><p>Le compteur repartira de zéro et l'incident sera ajouté à ton historique. Ajoute une note si tu veux (facultatif).</p><input id="note" maxlength="100" placeholder="Ex. : j'ai oublié le pain…"><div class="modal-actions"><button class="cancel" id="cancel">Annuler</button><button class="confirm" id="confirm">Valider le reset</button></div></div></div>
 <script>
 (()=>{
- const KEY='maSorciereData_v1', $=id=>document.getElementById(id), DAY=86400000;
- const quotes=['✨ Paix royale. Profite, ça ne dure jamais.','🛡️ Bouclier anti-drama activé.','🏆 Encore une journée sans boss final.','🧘 Niveau zen débloqué. Continue comme ça.','⚠️ Reste concentré : le danger peut surgir à tout moment.','🧙‍♀️ La sorcière est calme… ne pose pas de questions.','🎮 Quête secondaire : éviter de répondre « comme tu veux ».','💎 Une journée de paix de plus. Tu prends de l’expérience.','🚨 Alerte : terrain miné. Avance avec diplomatie.','👑 Le royaume est stable. Pour le moment.'];
- const achievements=[{days:7,emoji:'🥉',name:'Une semaine de paix',desc:'7 jours sans incident'},{days:30,emoji:'🥈',name:'Mois tranquille',desc:'30 jours sans incident'},{days:100,emoji:'🥇',name:'Maître zen',desc:'100 jours sans incident'},{days:365,emoji:'👑',name:'Légende conjugale',desc:'365 jours sans incident'}];
- const levels=[{xp:0,name:'Apprenti de la paix'},{xp:100,name:'Diplomate débutant'},{xp:300,name:'Négociateur confirmé'},{xp:700,name:'Gardien du calme'},{xp:1200,name:'Maître zen'},{xp:2000,name:'Légende conjugale'}];
- let data;try{data=JSON.parse(localStorage.getItem(KEY))||null}catch(e){data=null}if(!data||!Number.isFinite(data.since)||!Array.isArray(data.history)){data={since:Date.now(),history:[]};save()}
- function save(){localStorage.setItem(KEY,JSON.stringify(data))}function duration(ms){return Math.max(0,Math.floor(ms/DAY))}function bestMs(){return Math.max(Date.now()-data.since,...data.history.map(x=>Number(x.duration)||0))}
- function render(){const now=Date.now(),current=now-data.since,days=duration(current),best=bestMs(),totalMs=current+data.history.reduce((s,x)=>s+(Number(x.duration)||0),0),xp=duration(totalMs)*10;
-  $('days').textContent=days;$('detail').textContent=`${Math.floor((current%DAY)/3600000)} h · ${Math.floor((current%3600000)/60000)} min`;$('record').textContent=duration(best)+' j';$('count').textContent=data.history.length;$('xp').textContent=xp.toLocaleString('fr-FR')+' XP';
-  let level=levels[0],next=null;for(let i=0;i<levels.length;i++){if(xp>=levels[i].xp)level=levels[i];if(xp<levels[i].xp){next=levels[i];break}}$('levelBadge').textContent=`Niveau ${levels.indexOf(level)+1}`;$('levelName').textContent=level.name;
-  const progress=next?((xp-level.xp)/(next.xp-level.xp))*100:100;$('progress').style.width=Math.min(100,progress)+'%';$('nextLevel').textContent=next?`${next.xp-xp} XP pour le niveau suivant`:'Niveau maximum atteint !';
-  const unlocked=achievements.filter(a=>duration(best)>=a.days);$('achievementCount').textContent=`${unlocked.length}/${achievements.length}`;$('achievements').innerHTML='';achievements.forEach(a=>{const el=document.createElement('div');el.className='achievement'+(duration(best)>=a.days?' unlocked':'');el.innerHTML=`<div class="emoji">${a.emoji}</div><strong>${a.name}</strong><small>${a.desc}</small>`;$('achievements').appendChild(el)});
-  $('totalDays').textContent=duration(totalMs)+' j';$('totalFights').textContent=data.history.length;$('bestStat').textContent=duration(best)+' j';const completed=data.history.map(x=>Number(x.duration)||0);const avg=completed.length?completed.reduce((a,b)=>a+b,0)/completed.length:null;$('average').textContent=avg===null?'—':duration(avg)+' j';
-  const list=$('history');list.innerHTML='';if(!data.history.length){const empty=document.createElement('div');empty.className='empty';empty.textContent='Aucun incident enregistré. Une relation exemplaire… ou une mémoire sélective. 😇';list.appendChild(empty)}else data.history.forEach((item,index)=>{const row=document.createElement('div');row.className='event';const info=document.createElement('div'),title=document.createElement('strong'),small=document.createElement('small');title.textContent=`💥 Incident du ${new Date(item.at).toLocaleDateString('fr-FR')}`;small.textContent=`${new Date(item.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · Série précédente : ${duration(Number(item.duration)||0)} j${item.note?' · '+item.note:''}`;info.append(title,small);const del=document.createElement('button');del.className='delete';del.setAttribute('aria-label','Supprimer cet incident');del.textContent='×';del.addEventListener('click',()=>{if(confirm("Supprimer cet incident de l'historique ?")){data.history.splice(index,1);save();render()}});row.append(info,del);list.appendChild(row)});
- }
- $('newFight').addEventListener('click',()=>{$('note').value='';$('modal').style.display='flex';$('note').focus()});$('cancel').addEventListener('click',()=>$('modal').style.display='none');$('confirm').addEventListener('click',()=>{const now=Date.now();data.history.unshift({at:now,duration:Math.max(0,now-data.since),note:$('note').value.trim()});data.since=now;save();$('modal').style.display='none';render()});$('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').style.display='none'});
- $('newQuote').addEventListener('click',()=>{$('quote').textContent=quotes[Math.floor(Math.random()*quotes.length)]});$('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='historique-ma-sorciere.json';a.click();URL.revokeObjectURL(url)});
- render();setInterval(render,15000);if('serviceWorker'in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  const KEY='maSorciereData_v1';
+  const SESSION_KEY='maSorciereSupabaseSession';
+  const SUPABASE_URL='https://hmpikcxsmrkzfpklhtgu.supabase.co';
+  const SUPABASE_KEY='sb_publishable_4sEM3zx5rHiI-LHpZcfYiA_Y4nXrV-a';
+  const DAY=86400000;
+  const $=id=>document.getElementById(id);
+
+  const quotes=[
+    '✨ Paix royale. Profite, ça ne dure jamais.',
+    '🛡️ Bouclier anti-drama activé.',
+    '🏆 Encore une journée sans boss final.',
+    '🧘 Niveau zen débloqué. Continue comme ça.',
+    '⚠️ Reste concentré : le danger peut surgir à tout moment.',
+    '🧙‍♀️ La sorcière est calme… ne pose pas de questions.',
+    '🎮 Quête secondaire : éviter de répondre « comme tu veux ».',
+    '💎 Une journée de paix de plus. Tu prends de l’expérience.',
+    '🚨 Alerte : terrain miné. Avance avec diplomatie.',
+    '👑 Le royaume est stable. Pour le moment.'
+  ];
+
+  const achievements=[
+    {days:7,emoji:'🥉',name:'Une semaine de paix',desc:'7 jours sans incident'},
+    {days:30,emoji:'🥈',name:'Mois tranquille',desc:'30 jours sans incident'},
+    {days:100,emoji:'🥇',name:'Maître zen',desc:'100 jours sans incident'},
+    {days:365,emoji:'👑',name:'Légende conjugale',desc:'365 jours sans incident'}
+  ];
+
+  const levels=[
+    {xp:0,name:'Apprenti de la paix'},
+    {xp:100,name:'Diplomate débutant'},
+    {xp:300,name:'Négociateur confirmé'},
+    {xp:700,name:'Gardien du calme'},
+    {xp:1200,name:'Maître zen'},
+    {xp:2000,name:'Légende conjugale'}
+  ];
+
+  let data;
+  try {
+    data=JSON.parse(localStorage.getItem(KEY))||null;
+  } catch(e) {
+    data=null;
+  }
+
+  if(!data||!Number.isFinite(data.since)||!Array.isArray(data.history)){
+    data={since:Date.now(),history:[]};
+  }
+
+  function save(){
+    localStorage.setItem(KEY,JSON.stringify(data));
+  }
+
+  function duration(ms){
+    return Math.max(0,Math.floor(ms/DAY));
+  }
+
+  function bestMs(){
+    return Math.max(
+      Date.now()-data.since,
+      ...data.history.map(x=>Number(x.duration)||0)
+    );
+  }
+
+  let session=null;
+  let connected=false;
+  let writeQueue=Promise.resolve();
+  let lastRemoteUpdate=null;
+
+  function setStatus(message,color='#b7aecb'){
+    const el=$('syncStatus');
+    if(el){
+      el.textContent=message;
+      el.style.color=color;
+    }
+  }
+
+  function readSession(){
+    try {
+      return JSON.parse(localStorage.getItem(SESSION_KEY));
+    } catch(e) {
+      return null;
+    }
+  }
+
+  function storeSession(value){
+    session=value;
+    localStorage.setItem(SESSION_KEY,JSON.stringify(value));
+  }
+
+  async function refreshSession(){
+    if(!session?.refresh_token) throw new Error('Session expirée. Reconnecte-toi.');
+
+    const response=await fetch(
+      SUPABASE_URL+'/auth/v1/token?grant_type=refresh_token',
+      {
+        method:'POST',
+        headers:{
+          'apikey':SUPABASE_KEY,
+          'Content-Type':'application/json'
+        },
+        body:JSON.stringify({refresh_token:session.refresh_token})
+      }
+    );
+
+    const result=await response.json();
+
+    if(!response.ok) throw new Error(result.message||'Impossible de renouveler la session.');
+
+    storeSession(result);
+  }
+
+  async function ensureSession(){
+    if(!session) throw new Error('Connecte-toi à ton compte.');
+
+    if(session.expires_at && session.expires_at*1000<Date.now()+60000){
+      await refreshSession();
+    }
+  }
+
+  async function api(path,options={}){
+    await ensureSession();
+
+    const response=await fetch(SUPABASE_URL+path,{
+      ...options,
+      headers:{
+        'apikey':SUPABASE_KEY,
+        'Authorization':'Bearer '+session.access_token,
+        'Content-Type':'application/json',
+        ...(options.headers||{})
+      }
+    });
+
+    const body=await response.text();
+    let result=null;
+
+    try {
+      result=body?JSON.parse(body):null;
+    } catch(e) {
+      result=body;
+    }
+
+    if(!response.ok){
+      throw new Error(
+        result?.message||
+        result?.details||
+        result?.hint||
+        'Erreur Supabase : '+response.status
+      );
+    }
+
+    return result;
+  }
+
+  async function login(email,password){
+    const response=await fetch(
+      SUPABASE_URL+'/auth/v1/token?grant_type=password',
+      {
+        method:'POST',
+        headers:{
+          'apikey':SUPABASE_KEY,
+          'Content-Type':'application/json'
+        },
+        body:JSON.stringify({
+          email:email,
+          password:password
+        })
+      }
+    );
+
+    const result=await response.json();
+
+    if(!response.ok){
+      throw new Error(result.msg||result.message||'Adresse e-mail ou mot de passe incorrect.');
+    }
+
+    storeSession(result);
+    await connectShared();
+  }
+
+  async function getRemote(){
+    const rows=await api(
+      '/rest/v1/shared_counter?id=eq.1&select=id,started_at,history,initialized,updated_at'
+    );
+
+    if(!rows||!rows.length){
+      throw new Error('Compteur partagé introuvable.');
+    }
+
+    return rows[0];
+  }
+
+  async function updateRemote(){
+    const payload={
+      started_at:new Date(data.since).toISOString(),
+      history:data.history,
+      updated_at:new Date().toISOString()
+    };
+
+    return api('/rest/v1/shared_counter?id=eq.1',{
+      method:'PATCH',
+      headers:{'Prefer':'return=minimal'},
+      body:JSON.stringify(payload)
+    });
+  }
+
+  function applyRemote(remote){
+    data={
+      since:new Date(remote.started_at).getTime(),
+      history:Array.isArray(remote.history)?remote.history:[]
+    };
+
+    if(!Number.isFinite(data.since)){
+      throw new Error('Date du compteur invalide.');
+    }
+
+    save();
+    lastRemoteUpdate=remote.updated_at;
+    render();
+  }
+
+  async function connectShared(){
+    const remote=await getRemote();
+
+    if(!remote.initialized){
+      await api('/rest/v1/shared_counter?id=eq.1',{
+        method:'PATCH',
+        headers:{'Prefer':'return=minimal'},
+        body:JSON.stringify({
+          started_at:new Date(data.since).toISOString(),
+          history:data.history,
+          initialized:true,
+          updated_at:new Date().toISOString()
+        })
+      });
+
+      const updated=await getRemote();
+      applyRemote(updated);
+    } else {
+      applyRemote(remote);
+    }
+
+    connected=true;
+    $('loginPanel').style.display='none';
+    setStatus('☁️ Compteur synchronisé','#86efac');
+  }
+
+  async function pushChanges(){
+    if(!connected) return;
+
+    writeQueue=writeQueue.then(async()=>{
+      setStatus('⏳ Synchronisation…');
+      await updateRemote();
+      setStatus('☁️ Synchronisé','#86efac');
+    }).catch(error=>{
+      setStatus('⚠️ Erreur : '+error.message,'#fda4af');
+      console.error(error);
+    });
+
+    return writeQueue;
+  }
+
+  async function checkRemote(){
+    if(!connected||document.hidden) return;
+
+    try {
+      const remote=await getRemote();
+
+      if(remote.updated_at!==lastRemoteUpdate){
+        await writeQueue;
+        const latest=await getRemote();
+
+        if(latest.updated_at!==lastRemoteUpdate){
+          applyRemote(latest);
+          setStatus('☁️ Compteur actualisé','#86efac');
+        }
+      }
+    } catch(error){
+      setStatus('⚠️ Synchronisation impossible','#fda4af');
+      console.error(error);
+    }
+  }
+
+  function render(){
+    const now=Date.now();
+    const current=now-data.since;
+    const days=duration(current);
+    const best=bestMs();
+    const totalMs=current+data.history.reduce(
+      (s,x)=>s+(Number(x.duration)||0),0
+    );
+    const xp=duration(totalMs)*10;
+
+    $('days').textContent=days;
+    $('detail').textContent=
+      `${Math.floor((current%DAY)/3600000)} h · ${Math.floor((current%3600000)/60000)} min`;
+
+    $('record').textContent=duration(best)+' j';
+    $('count').textContent=data.history.length;
+    $('xp').textContent=xp.toLocaleString('fr-FR')+' XP';
+
+    let level=levels[0];
+    let next=null;
+
+    for(let i=0;i<levels.length;i++){
+      if(xp>=levels[i].xp) level=levels[i];
+      if(xp<levels[i].xp){
+        next=levels[i];
+        break;
+      }
+    }
+
+    $('levelBadge').textContent=`Niveau ${levels.indexOf(level)+1}`;
+    $('levelName').textContent=level.name;
+
+    const progress=next
+      ?((xp-level.xp)/(next.xp-level.xp))*100
+      :100;
+
+    $('progress').style.width=Math.min(100,progress)+'%';
+    $('nextLevel').textContent=next
+      ?`${next.xp-xp} XP pour le niveau suivant`
+      :'Niveau maximum atteint !';
+
+    const unlocked=achievements.filter(a=>duration(best)>=a.days);
+    $('achievementCount').textContent=`${unlocked.length}/${achievements.length}`;
+    $('achievements').innerHTML='';
+
+    achievements.forEach(a=>{
+      const el=document.createElement('div');
+      el.className='achievement'+(duration(best)>=a.days?' unlocked':'');
+      el.innerHTML=
+        `<div class="emoji">${a.emoji}</div><strong>${a.name}</strong><small>${a.desc}</small>`;
+      $('achievements').appendChild(el);
+    });
+
+    $('totalDays').textContent=duration(totalMs)+' j';
+    $('totalFights').textContent=data.history.length;
+    $('bestStat').textContent=duration(best)+' j';
+
+    const completed=data.history.map(x=>Number(x.duration)||0);
+    const avg=completed.length
+      ?completed.reduce((a,b)=>a+b,0)/completed.length
+      :null;
+
+    $('average').textContent=avg===null?'—':duration(avg)+' j';
+
+    const list=$('history');
+    list.innerHTML='';
+
+    if(!data.history.length){
+      const empty=document.createElement('div');
+      empty.className='empty';
+      empty.textContent=
+        'Aucun incident enregistré. Une relation exemplaire… ou une mémoire sélective. 😇';
+      list.appendChild(empty);
+    } else {
+      data.history.forEach((item,index)=>{
+        const row=document.createElement('div');
+        row.className='event';
+
+        const info=document.createElement('div');
+        const title=document.createElement('strong');
+        const small=document.createElement('small');
+
+        title.textContent=
+          `💥 Incident du ${new Date(item.at).toLocaleDateString('fr-FR')}`;
+
+        small.textContent=
+          `${new Date(item.at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})} · Série précédente : ${duration(Number(item.duration)||0)} j${item.note?' · '+item.note:''}`;
+
+        info.append(title,small);
+
+        const del=document.createElement('button');
+        del.className='delete';
+        del.setAttribute('aria-label','Supprimer cet incident');
+        del.textContent='×';
+
+        del.addEventListener('click',async()=>{
+          if(confirm("Supprimer cet incident de l'historique ?")){
+            data.history.splice(index,1);
+            save();
+            render();
+            await pushChanges();
+          }
+        });
+
+        row.append(info,del);
+        list.appendChild(row);
+      });
+    }
+  }
+
+  function createLoginPanel(){
+    const panel=document.createElement('div');
+    panel.id='loginPanel';
+
+    panel.style.cssText=
+      'position:fixed;inset:0;z-index:9999;background:#100d1bf2;display:flex;align-items:center;justify-content:center;padding:20px;';
+
+    panel.innerHTML=`
+      <div style="background:#29213f;border:1px solid #a78bfa55;border-radius:22px;padding:25px;width:100%;max-width:400px;color:white;font-family:Arial,sans-serif">
+        <h2 style="margin-top:0">☁️ Ma sorcière</h2>
+        <p style="color:#c4b5fd">Connecte ton compte pour synchroniser ton compteur.</p>
+        <form id="loginForm">
+          <input id="loginEmail" type="email" placeholder="Adresse e-mail" required autocomplete="username" style="width:100%;padding:13px;margin:8px 0;border-radius:10px;border:0">
+          <input id="loginPassword" type="password" placeholder="Mot de passe" required autocomplete="current-password" style="width:100%;padding:13px;margin:8px 0;border-radius:10px;border:0">
+          <button id="loginButton" type="submit" style="width:100%;padding:14px;margin-top:12px;border:0;border-radius:12px;background:#a78bfa;color:#171326;font-weight:bold;font-size:15px">Se connecter</button>
+        </form>
+        <p id="loginError" style="color:#fda4af;font-size:13px"></p>
+        <p style="font-size:11px;color:#b7aecb">Tes identifiants sont utilisés pour te connecter directement à Supabase.</p>
+      </div>
+    `;
+
+    document.body.appendChild(panel);
+
+    $('loginForm').addEventListener('submit',async e=>{
+      e.preventDefault();
+
+      const button=$('loginButton');
+      const error=$('loginError');
+
+      button.disabled=true;
+      button.textContent='Connexion…';
+      error.textContent='';
+
+      try {
+        await login(
+          $('loginEmail').value.trim(),
+          $('loginPassword').value
+        );
+      } catch(err) {
+        error.textContent=err.message;
+      } finally {
+        button.disabled=false;
+        button.textContent='Se connecter';
+      }
+    });
+  }
+
+  $('newFight').addEventListener('click',()=>{
+    $('note').value='';
+    $('modal').style.display='flex';
+    $('note').focus();
+  });
+
+  $('cancel').addEventListener('click',()=>{
+    $('modal').style.display='none';
+  });
+
+  $('confirm').addEventListener('click',async()=>{
+    if(!connected){
+      alert('Connecte-toi pour utiliser le compteur partagé.');
+      return;
+    }
+
+    const now=Date.now();
+
+    data.history.unshift({
+      at:now,
+      duration:Math.max(0,now-data.since),
+      note:$('note').value.trim()
+    });
+
+    data.since=now;
+    save();
+
+    $('modal').style.display='none';
+    render();
+
+    await pushChanges();
+  });
+
+  $('modal').addEventListener('click',e=>{
+    if(e.target===$('modal')){
+      $('modal').style.display='none';
+    }
+  });
+
+  $('newQuote').addEventListener('click',()=>{
+    $('quote').textContent=
+      quotes[Math.floor(Math.random()*quotes.length)];
+  });
+
+  $('export').addEventListener('click',()=>{
+    const blob=new Blob(
+      [JSON.stringify(data,null,2)],
+      {type:'application/json'}
+    );
+
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+
+    a.href=url;
+    a.download='historique-ma-sorciere.json';
+    a.click();
+
+    URL.revokeObjectURL(url);
+  });
+
+  const status=document.createElement('div');
+  status.id='syncStatus';
+  status.style.cssText=
+    'text-align:center;font-size:12px;margin:12px auto;color:#b7aecb;max-width:560px';
+
+  document.querySelector('.wrap').prepend(status);
+
+  render();
+  createLoginPanel();
+
+  session=readSession();
+
+  if(session){
+    connectShared().catch(error=>{
+      localStorage.removeItem(SESSION_KEY);
+      session=null;
+      connected=false;
+      $('loginPanel').style.display='flex';
+      setStatus('Connexion nécessaire','#fda4af');
+      console.error(error);
+    });
+  }
+
+  setInterval(render,15000);
+  setInterval(checkRemote,15000);
+
+  if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
+    addEventListener('load',()=>{
+      navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    });
+  }
 })();
 </script></body></html>
