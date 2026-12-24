@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#171326">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ma sorcière">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>Ma sorcière — Compteur de paix</title>
+  <style>
+    :root { color-scheme: dark; --bg:#100d1b; --panel:#1d1830; --panel2:#29213f; --purple:#a78bfa; --pink:#f0abfc; --muted:#b7aecb; --green:#86efac; --red:#fda4af; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; padding: max(22px, env(safe-area-inset-top)) 18px max(26px, env(safe-area-inset-bottom)); background:radial-gradient(ellipse at 50% -10%, #44316c 0, var(--bg) 55%); color:#fff; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    .wrap { max-width:520px; margin:0 auto; }
+    header { text-align:center; margin:12px 0 22px; }
+    .eyebrow { color:var(--pink); font-size:12px; font-weight:800; letter-spacing:2px; text-transform:uppercase; }
+    h1 { margin:7px 0 4px; font-size:29px; letter-spacing:-.7px; }
+    .subtitle { color:var(--muted); font-size:14px; }
+    .card { background:linear-gradient(145deg,rgba(42,33,65,.96),rgba(25,21,41,.96)); border:1px solid rgba(196,181,253,.18); border-radius:24px; padding:22px; box-shadow:0 18px 45px rgba(0,0,0,.24); }
+    .status { display:flex; align-items:center; justify-content:space-between; color:var(--muted); font-size:12px; font-weight:700; letter-spacing:1px; text-transform:uppercase; }
+    .pill { border:1px solid rgba(134,239,172,.35); background:rgba(134,239,172,.1); color:var(--green); border-radius:99px; padding:6px 10px; letter-spacing:0; text-transform:none; }
+    .counter { text-align:center; padding:26px 0 20px; }
+    .number { font-size:clamp(62px,17vw,88px); line-height:1; font-weight:900; letter-spacing:-5px; background:linear-gradient(100deg,#fff,var(--pink),var(--purple)); -webkit-background-clip:text; background-clip:text; color:transparent; font-variant-numeric:tabular-nums; }
+    .unit { margin-top:8px; color:#e9ddff; font-size:13px; font-weight:800; letter-spacing:4px; }
+    .timer { margin-top:12px; color:var(--muted); font-size:14px; font-variant-numeric:tabular-nums; }
+    .quote { border-radius:15px; padding:14px; text-align:center; color:#f1eaff; background:rgba(167,139,250,.12); border:1px solid rgba(167,139,250,.16); font-weight:700; font-size:14px; }
+    .stats { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:14px; }
+    .stat { background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.07); border-radius:16px; padding:14px; }
+    .stat-label { color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:1px; }
+    .stat-value { margin-top:7px; font-size:24px; font-weight:850; font-variant-numeric:tabular-nums; }
+    .section { margin-top:20px; }
+    .section-title { display:flex; align-items:center; justify-content:space-between; margin:0 2px 10px; font-size:16px; font-weight:800; }
+    button { border:0; cursor:pointer; font:inherit; font-weight:800; }
+    .danger { width:100%; margin-top:17px; padding:16px; border-radius:16px; color:#2b1020; background:linear-gradient(100deg,#fda4af,#f0abfc); box-shadow:0 8px 24px rgba(240,171,252,.16); }
+    .secondary { color:#e9ddff; background:var(--panel2); border:1px solid rgba(196,181,253,.18); border-radius:12px; padding:10px 13px; font-size:12px; }
+    .history { display:flex; flex-direction:column; gap:9px; }
+    .empty { color:var(--muted); font-size:13px; text-align:center; padding:18px 10px; border:1px dashed rgba(196,181,253,.2); border-radius:15px; }
+    .event { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:13px; border-radius:15px; background:rgba(255,255,255,.045); border:1px solid rgba(255,255,255,.07); }
+    .event strong { display:block; font-size:13px; }
+    .event small { color:var(--muted); display:block; margin-top:4px; font-size:11px; }
+    .delete { background:transparent; color:var(--red); padding:7px; font-size:18px; }
+    footer { color:#827995; text-align:center; font-size:11px; margin:22px 0 6px; }
+    .modal-backdrop { position:fixed; inset:0; z-index:5; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(5,3,12,.76); }
+    .modal { width:100%; max-width:390px; padding:22px; border-radius:22px; background:#211a34; border:1px solid rgba(196,181,253,.22); }
+    .modal h2 { margin:0 0 8px; font-size:20px; }
+    .modal p { color:var(--muted); font-size:13px; line-height:1.5; }
+    .modal input { width:100%; margin:8px 0 14px; padding:13px; border-radius:12px; border:1px solid rgba(196,181,253,.25); background:#130f20; color:white; font:inherit; }
+    .modal-actions { display:flex; gap:10px; }
+    .modal-actions button { flex:1; padding:13px 10px; border-radius:12px; }
+    .cancel { background:#39304e; color:white; }
+    .confirm { background:linear-gradient(100deg,#fda4af,#f0abfc); color:#2b1020; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="eyebrow">⚔️ Défi de couple — mode survie</div>
+      <h1>🧙‍♀️ Ma sorcière & moi</h1>
+      <div class="subtitle">Le calme est une compétence légendaire.</div>
+    </header>
+
+    <section class="card" aria-label="Compteur principal">
+      <div class="status"><span>🏆 Série de paix</span><span class="pill">● En cours</span></div>
+      <div class="counter">
+        <div class="number" id="days">0</div>
+        <div class="unit">JOURS SANS EMBROUILLE</div>
+        <div class="timer" id="detail">0 h · 0 min</div>
+      </div>
+      <div class="quote" id="quote">✨ Paix royale. Profite, ça ne dure jamais.</div>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">🏅 Record</div><div class="stat-value" id="record">0 j</div></div>
+        <div class="stat"><div class="stat-label">📜 Embrouilles</div><div class="stat-value" id="count">0</div></div>
+      </div>
+      <button class="danger" id="newFight">💥 Nouvelle embrouille</button>
+    </section>
+
+    <section class="section">
+      <div class="section-title"><span>📜 Historique des incidents</span><button class="secondary" id="export">Exporter</button></div>
+      <div class="history" id="history"></div>
+    </section>
+    <footer>Vos données restent sur cet iPhone. Aucun compte, aucun abonnement.</footer>
+  </main>
+
+  <div class="modal-backdrop" id="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h2 id="modalTitle">💀 La paix est terminée ?</h2>
+      <p>Le compteur va repartir de zéro et l'incident sera ajouté à ton historique. Tu peux ajouter une petite note (facultatif).</p>
+      <input id="note" maxlength="100" placeholder="Ex. : j'ai oublié le pain…">
+      <div class="modal-actions">
+        <button class="cancel" id="cancel">Annuler</button>
+        <button class="confirm" id="confirm">Valider le reset</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const KEY = "maSorciereData_v1";
+  const $ = id => document.getElementById(id);
+  const quotes = [
+    "✨ Paix royale. Profite, ça ne dure jamais.",
+    "🛡️ Bouclier anti-drama activé.",
+    "🏆 Encore une journée sans boss final.",
+    "🧘 Niveau zen débloqué. Continue comme ça.",
+    "⚠️ Reste concentré : le danger peut surgir à tout moment."
+  ];
+  let data;
+  try { data = JSON.parse(localStorage.getItem(KEY)) || null; } catch (_) { data = null; }
+  if (!data || !Number.isFinite(data.since) || !Array.isArray(data.history)) {
+    data = { since: Date.now(), history: [] };
+    save();
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(data)); }
+  function duration(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    return {days, hours, mins};
+  }
+  function render() {
+    const d = duration(Date.now() - data.since);
+    $("days").textContent = d.days;
+    $("detail").textContent = `${d.hours} h · ${d.mins} min`;
+    const best = Math.max(Date.now() - data.since, ...data.history.map(x => x.duration || 0));
+    $("record").textContent = `${duration(best).days} j`;
+    $("count").textContent = data.history.length;
+    $("quote").textContent = quotes[Math.floor(Date.now() / 86400000) % quotes.length];
+    const list = $("history");
+    list.innerHTML = "";
+    if (!data.history.length) {
+      const empty = document.createElement("div");
+      empty.className = "empty";
+      empty.textContent = "Aucun incident enregistré. Une relation exemplaire… ou une mémoire sélective. 😇";
+      list.appendChild(empty);
+      return;
+    }
+    data.history.forEach((item, index) => {
+      const row = document.createElement("div");
+      row.className = "event";
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = `💥 Incident du ${new Date(item.at).toLocaleDateString("fr-FR")}`;
+      const small = document.createElement("small");
+      small.textContent = `${new Date(item.at).toLocaleTimeString("fr-FR", {hour:"2-digit", minute:"2-digit"})} · Série précédente : ${duration(item.duration || 0).days} j${item.note ? " · " + item.note : ""}`;
+      info.append(title, small);
+      const del = document.createElement("button");
+      del.className = "delete";
+      del.setAttribute("aria-label", "Supprimer cet incident");
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        if (confirm("Supprimer cet incident de l'historique ?")) {
+          data.history.splice(index, 1); save(); render();
+        }
+      });
+      row.append(info, del);
+      list.appendChild(row);
+    });
+  }
+  $("newFight").addEventListener("click", () => { $("note").value = ""; $("modal").style.display = "flex"; $("note").focus(); });
+  $("cancel").addEventListener("click", () => { $("modal").style.display = "none"; });
+  $("confirm").addEventListener("click", () => {
+    const now = Date.now();
+    data.history.unshift({at: now, duration: Math.max(0, now - data.since), note: $("note").value.trim()});
+    data.since = now;
+    save(); $("modal").style.display = "none"; render();
+  });
+  $("modal").addEventListener("click", e => { if (e.target === $("modal")) $("modal").style.display = "none"; });
+  $("export").addEventListener("click", () => {
+    const payload = JSON.stringify(data, null, 2);
+    const blob = new Blob([payload], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = "historique-ma-sorciere.json"; a.click();
+    URL.revokeObjectURL(url);
+  });
+  render();
+  setInterval(render, 15000);
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+  }
+})();
+</script>
+</body>
+</html>
