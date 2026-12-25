@@ -603,7 +603,14 @@
           body:JSON.stringify({password:password})
         });
 
-        const result=await response.json();
+        const responseText = await response.text();
+        let result = {};
+
+        try {
+          result = responseText ? JSON.parse(responseText) : {};
+        } catch(e) {
+          result = {};
+        }
 
         if(!response.ok){
           throw new Error(result.message || 'Impossible de modifier le mot de passe.');
