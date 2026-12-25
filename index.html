@@ -536,17 +536,109 @@
   render();
   createLoginPanel();
 
-  session=readSession();
+  const recoveryParams = new URLSearchParams(location.hash.slice(1));
+  const recoveryToken = recoveryParams.get('access_token');
+  const recoveryType = recoveryParams.get('type');
 
-  if(session){
-    connectShared().catch(error=>{
-      localStorage.removeItem(SESSION_KEY);
-      session=null;
-      connected=false;
-      $('loginPanel').style.display='flex';
-      setStatus('Connexion nécessaire','#fda4af');
-      console.error(error);
+  if(recoveryType === 'recovery' && recoveryToken){
+
+    session = {
+      access_token: recoveryToken,
+      refresh_token: recoveryParams.get('refresh_token'),
+      token_type: recoveryParams.get('token_type') || 'bearer',
+      expires_at: Number(recoveryParams.get('expires_at')) ||
+        Math.floor(Date.now()/1000) + Number(recoveryParams.get('expires_in') || 3600)
+    };
+
+    storeSession(session);
+
+    $('loginPanel').style.display='none';
+
+    const resetPanel=document.createElement('div');
+    resetPanel.id='resetPanel';
+    resetPanel.style.cssText=
+      'position:fixed;inset:0;z-index:10000;background:#100d1bf2;display:flex;align-items:center;justify-content:center;padding:20px;';
+
+    resetPanel.innerHTML=`
+      <div style="background:#29213f;border:1px solid #a78bfa55;border-radius:22px;padding:25px;width:100%;max-width:400px;color:white;font-family:Arial,sans-serif">
+        <h2>Nouveau mot de passe</h2>
+        <p style="color:#c4b5fd">Choisis ton nouveau mot de passe.</p>
+        <form id="resetForm">
+          <input id="newPassword" type="password" placeholder="Nouveau mot de passe" required minlength="6" autocomplete="new-password" style="width:100%;padding:13px;margin:8px 0;border-radius:10px;border:0">
+          <input id="confirmPassword" type="password" placeholder="Confirmer le mot de passe" required minlength="6" autocomplete="new-password" style="width:100%;padding:13px;margin:8px 0;border-radius:10px;border:0">
+          <button id="resetButton" type="submit" style="width:100%;padding:14px;margin-top:12px;border:0;border-radius:12px;background:#a78bfa;color:#171326;font-weight:bold;font-size:15px">Enregistrer</button>
+        </form>
+        <p id="resetError" style="color:#fda4af;font-size:13px"></p>
+      </div>
+    `;
+
+    document.body.appendChild(resetPanel);
+
+    $('resetForm').addEventListener('submit',async e=>{
+      e.preventDefault();
+
+      const password=$('newPassword').value;
+      const confirmation=$('confirmPassword').value;
+      const button=$('resetButton');
+      const error=$('resetError');
+
+      error.textContent='';
+
+      if(password !== confirmation){
+        error.textContent='Les deux mots de passe ne correspondent pas.';
+        return;
+      }
+
+      button.disabled=true;
+      button.textContent='Enregistrement…';
+
+      try {
+        const response=await fetch(SUPABASE_URL+'/auth/v1/user',{
+          method:'PATCH',
+          headers:{
+            'apikey':SUPABASE_KEY,
+            'Authorization':'Bearer '+session.access_token,
+            'Content-Type':'application/json'
+          },
+          body:JSON.stringify({password:password})
+        });
+
+        const result=await response.json();
+
+        if(!response.ok){
+          throw new Error(result.message || 'Impossible de modifier le mot de passe.');
+        }
+
+        history.replaceState(null,'',location.pathname+location.search);
+
+        await connectShared();
+
+        resetPanel.remove();
+
+        setStatus('☁️ Mot de passe modifié et compteur synchronisé','#86efac');
+
+      } catch(err) {
+        error.textContent=err.message;
+      } finally {
+        button.disabled=false;
+        button.textContent='Enregistrer';
+      }
     });
+
+  } else {
+
+    session=readSession();
+
+    if(session){
+      connectShared().catch(error=>{
+        localStorage.removeItem(SESSION_KEY);
+        session=null;
+        connected=false;
+        $('loginPanel').style.display='flex';
+        setStatus('Connexion nécessaire','#fda4af');
+        console.error(error);
+      });
+    }
   }
 
   setInterval(render,15000);
